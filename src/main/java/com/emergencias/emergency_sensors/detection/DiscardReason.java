@@ -3,7 +3,8 @@ package com.emergencias.emergency_sensors.detection;
 import java.util.Locale;
 
 /**
- * Why a hotspot was not sent to the core, in the order the filters run.
+ * Why a hotspot was not sent to the core, in the order the filters run. Sensor
+ * alarms only use {@link #OUTSIDE_CANTABRIA}.
  */
 public enum DiscardReason {
 

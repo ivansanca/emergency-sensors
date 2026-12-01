@@ -37,6 +37,55 @@ python tools/sensor-alerts/generate.py --scale 10   # solo out/load-30d-x10.csv 
   idéntico. Si algo falla, termina con código 1.
 - Las salidas con `--scale` (`out/load-30d-x*.csv`) no se suben al repositorio:
   están en el `.gitignore`.
+- Si falta algún fichero de la caché (por ejemplo, porque se ha borrado a
+  mano), se vuelve a descargar o a descomprimir. Con la caché borrada entera y
+  descargada de nuevo, los CSV salieron idénticos.
+- El generador respeta los finales de línea que ya tienen los ficheros, así
+  que regenerarlos sin cambios no los marca como modificados en git.
+
+## Cómo se usan con el reproductor
+
+`replay.py` hace de plataforma de la red de sensores: lee un CSV de `out/` y
+llama a `POST /api/sensor-alerts` de emergency-sensors con cada alarma en su
+momento.
+
+```bash
+python tools/sensor-alerts/replay.py out/demo-2026-03-21.csv --speed 0
+python tools/sensor-alerts/replay.py out/load-30d.csv --speed 60 --shift-to-now
+```
+
+| opción | por defecto | qué hace |
+|---|---|---|
+| `--speed` | `1` | `1` = tiempo real; `60` = un día en 24 min; `0` = todo seguido, lo más rápido posible |
+| `--shift-to-now` | no | Desplaza todas las fechas para que la primera alarma sea ahora |
+| `--url` | `http://localhost:8082/api/sensor-alerts` | Punto de entrada |
+| `--batch` | `1` | Alarmas como mucho por petición cuando varias tocan a la vez |
+| `--max-retries` | `30` | Reintentos de una petición que recibe 503 o no conecta |
+
+- **Qué se envía.** De cada fila, `alertId` (= `alarm_id`), `sensorId`,
+  `sensorKind`, `incidentType`, `latitude`, `longitude` y `alertAt`. Las columnas
+  `false_alarm`, `ignition_at`, `subtype` y `zone_code` no se envían: sirven para
+  evaluar lo que hace el sistema, que tiene que funcionar sin conocerlas.
+- **Fechas.** Por defecto `alertAt` es el `alarm_at` del CSV, así que la demo
+  encaja con la reproducción de FIRMS de esas fechas (perfil `replay` de
+  emergency-sensors). Las alarmas forestales y los focos del satélite caen a
+  menos de 2 km y 24 h, y el núcleo los une.
+  - Con `--shift-to-now`, la primera alarma se envía con la hora actual y las
+    demás mantienen su separación. Así ya no coinciden con los focos de esas
+    fechas.
+  - La velocidad solo cambia cuándo se envían, no las fechas: a `--speed 60` y
+    con `--shift-to-now`, las fechas de 30 días se reparten en 30 días aunque se
+    envíen en 12 horas.
+- **Errores.**
+  - Si recibe 503 o no conecta, reintenta la misma petición. Si agota los
+    reintentos, se detiene y dice cuántas alarmas quedaron sin enviar.
+  - Una respuesta 400 cuenta como rechazada y se muestra el motivo de las
+    primeras.
+  - Al final da un resumen: enviadas, aceptadas, rechazadas, sin respuesta,
+    reintentos y tiempo. Termina con código 0 solo si se aceptaron todas.
+- **Reenvíos.** Repetir una reproducción no crea incidentes nuevos: el `alertId`
+  es el id del evento, y el núcleo ignora uno que ya tiene. Para repetir una
+  prueba desde cero hay que vaciar los incidentes del grafo.
 
 ## Formato del CSV
 

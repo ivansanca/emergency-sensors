@@ -138,7 +138,8 @@ def osm_roads():
 
 CAGLIARI_URL = ("https://data.mendeley.com/public-files/datasets/48j7mm8k56/files/"
                 "26539d66-40f4-43ef-ad62-fe72ff3a107f/file_downloaded")
-NIST_SUMMARY_URL = "https://www.nist.gov/document/summarynistsmokeboxroomresultsxlsx"
+CAGLIARI_RECORDINGS = 20
+NIST_SUMMARY_URL ="https://www.nist.gov/document/summarynistsmokeboxroomresultsxlsx"
 UK_FIRE0102_URL = ("https://assets.publishing.service.gov.uk/media/"
                    "6ada2ac39223b6191dab330c/FIRE0102.xlsx")
 
@@ -149,7 +150,8 @@ def cagliari_dir():
     on Linux)."""
     archive = cached("cagliari/dataset-smoke-detection.rar", CAGLIARI_URL)
     folder = archive.parent / "Dataset Smoke Detection"
-    if not folder.exists():
+    # 20 recordings: if any is missing (a half-deleted cache), extract again.
+    if len(list(folder.glob("NODE*/*.csv"))) < CAGLIARI_RECORDINGS:
         tar = shutil.which("bsdtar") or (r"C:\Windows\System32\tar.exe"
                                          if os.name == "nt" else shutil.which("tar"))
         subprocess.run([tar, "-xf", archive.name], cwd=archive.parent, check=True)

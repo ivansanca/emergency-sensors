@@ -1,6 +1,7 @@
 package com.emergencias.emergency_sensors.messaging.config;
 
 import com.emergencias.emergency_sensors.detection.InvalidHotspotException;
+import com.emergencias.emergency_sensors.detection.InvalidSensorAlertException;
 import com.emergencias.emergency_sensors.messaging.producer.IncidentEventPublishingException;
 import com.emergencias.emergency_sensors.messaging.producer.IncidentEventRejectedException;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -137,7 +138,7 @@ class DetectorErrorHandlingConfigTest {
                         new KafkaException("Send failed", new TopicAuthorizationException("Not authorized")))));
 
         assertThat(DetectorErrorHandlingConfig.describe(failure)).isEqualTo(
-                "IncidentEventPublishingException: Kafka no confirmó el evento del foco FIRMS-abc"
+                "IncidentEventPublishingException: Kafka no confirmó el evento FIRMS-abc"
                         + " <- ExecutionException <- KafkaException"
                         + " <- TopicAuthorizationException: Not authorized");
     }
@@ -149,6 +150,33 @@ class DetectorErrorHandlingConfigTest {
 
         assertThat(DetectorErrorHandlingConfig.deadLetterDestination(rejected, new IllegalStateException()))
                 .isEqualTo(new TopicPartition(KafkaTopics.SATELLITE_HOTSPOTS_DLT, -1));
+    }
+
+    @Test
+    void invalidAlertGoesToTheDeadLetterTopicAtOnce() {
+        assertThat(handle(new ListenerExecutionFailedException("invalid",
+                new InvalidSensorAlertException("La alarma no tiene identificador")))).isTrue();
+    }
+
+    @Test
+    void alarmEventThatCannotBeSentIsRetriedWithoutLimit() {
+        ConsumerRecord<String, String> alert =
+                new ConsumerRecord<>(KafkaTopics.SENSOR_ALERTS, 2, 5L, "SM-39075-abc", "{}");
+
+        for (int attempt = 0; attempt < 100; attempt++) {
+            assertThat(errorHandler.handleOne(temporary(new TimeoutException()), alert, consumer(), container()))
+                    .isFalse();
+        }
+        verify(recoverer, never()).accept(any(), any());
+    }
+
+    @Test
+    void rejectedAlertsGoToTheirOwnDeadLetterTopic() {
+        ConsumerRecord<String, String> rejected =
+                new ConsumerRecord<>(KafkaTopics.SENSOR_ALERTS, 4, 9L, "SM-39075-abc", "{}");
+
+        assertThat(DetectorErrorHandlingConfig.deadLetterDestination(rejected, new IllegalStateException()))
+                .isEqualTo(new TopicPartition(KafkaTopics.SENSOR_ALERTS_DLT, -1));
     }
 
     /** Whether the error handler gives up within the given number of attempts. */

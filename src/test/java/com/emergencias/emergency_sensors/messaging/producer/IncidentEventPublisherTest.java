@@ -60,7 +60,7 @@ class IncidentEventPublisherTest {
 
         assertThatThrownBy(() -> publisher.publish(event))
                 .isInstanceOf(IncidentEventPublishingException.class)
-                .hasMessage("Kafka no confirmó el evento del foco FIRMS-abc")
+                .hasMessage("Kafka no confirmó el evento FIRMS-abc")
                 .hasCauseInstanceOf(ExecutionException.class);
     }
 
@@ -81,7 +81,7 @@ class IncidentEventPublisherTest {
 
         assertThatThrownBy(() -> publisher.publish(event))
                 .isInstanceOf(IncidentEventRejectedException.class)
-                .hasMessage("Kafka rechazó el evento del foco FIRMS-abc");
+                .hasMessage("Kafka rechazó el evento FIRMS-abc");
     }
 
     @Test

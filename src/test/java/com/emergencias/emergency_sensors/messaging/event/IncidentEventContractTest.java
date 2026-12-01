@@ -1,6 +1,10 @@
 package com.emergencias.emergency_sensors.messaging.event;
 
+import com.emergencias.emergency_sensors.detection.Decision;
+import com.emergencias.emergency_sensors.detection.MunicipalityLocator;
+import com.emergencias.emergency_sensors.detection.SensorAlertEvaluator;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
@@ -55,6 +59,42 @@ class IncidentEventContractTest {
         assertThat(IncidentEvent.CURRENT_SCHEMA_VERSION).isEqualTo(1);
         assertThat(Arrays.stream(IncidentSource.values()).map(Enum::name))
                 .containsExactly("MANUAL", "FIRMS", "SENSOR");
+    }
+
+    /**
+     * The events built from sensor alarms follow the same contract and use
+     * the values the core accepts: the source SENSOR, its incident types and
+     * a severity within the scale of each type (the core has rules for IGP 0
+     * forest fires and level 1 structure fires).
+     */
+    @Test
+    void alarmEventsFollowTheCoreContract() {
+        SensorAlertEvaluator evaluator = new SensorAlertEvaluator(MunicipalityLocator.load(
+                new ClassPathResource("geo/cantabria-municipios.geojson"), jsonMapper));
+
+        Map<String, Object> forest = toJson(accepted(evaluator.evaluate(
+                TestAlerts.forest("ALERT-1", TestHotspots.LOS_TOJOS))));
+        Map<String, Object> structure = toJson(accepted(evaluator.evaluate(
+                TestAlerts.smoke("ALERT-2", TestAlerts.SANTANDER))));
+        Map<String, Object> shared = toJson(accepted(evaluator.evaluate(
+                TestAlerts.forest("ALERT-3", TestHotspots.CAMPOO_CABUERNIGA))));
+
+        assertThat(forest.keySet()).containsExactlyInAnyOrder(CORE_FIELDS);
+        assertThat(forest).containsEntry("id", "ALERT-1")
+                .containsEntry("type", "FOREST_FIRE")
+                .containsEntry("severity", 0)
+                .containsEntry("source", "SENSOR")
+                .containsEntry("occurredAt", "2026-03-21T00:24:46Z");
+        assertThat(structure).containsEntry("type", "STRUCTURE_FIRE")
+                .containsEntry("severity", 1)
+                .containsEntry("zoneCode", "39075");
+        assertThat(shared.keySet()).containsExactlyInAnyOrder(CORE_FIELDS);
+        assertThat(shared).containsEntry("zoneCode", null);
+    }
+
+    private static IncidentEvent accepted(Decision decision) {
+        assertThat(decision).isInstanceOf(Decision.Accepted.class);
+        return ((Decision.Accepted) decision).event();
     }
 
     @SuppressWarnings("unchecked")

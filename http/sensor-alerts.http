@@ -1,0 +1,51 @@
+### Alarmas de una red de sensores enviadas a mano (cambia los alertId para que el núcleo no las ignore)
+
+### 1. Alarma forestal de un nodo de gas en Los Tojos -> 202; incendio forestal IGP 0
+POST http://localhost:8082/api/sensor-alerts
+Content-Type: application/json
+
+[
+  {
+    "alertId": "MANUAL-FG-1",
+    "sensorId": "FG-39086-demo",
+    "sensorKind": "FOREST_GAS",
+    "incidentType": "FOREST_FIRE",
+    "latitude": 43.10741,
+    "longitude": -4.19757,
+    "alertAt": "2026-03-21T10:15:00Z",
+    "readings": { "co_ppm": 41.5, "h2_ppm": 12.0 }
+  }
+]
+
+### 2. Alarma estructural de un detector de humo en Santander -> 202; incendio estructural de nivel 1
+POST http://localhost:8082/api/sensor-alerts
+Content-Type: application/json
+
+[
+  {
+    "alertId": "MANUAL-SM-1",
+    "sensorId": "SM-39075-demo",
+    "sensorKind": "SMOKE",
+    "incidentType": "STRUCTURE_FIRE",
+    "latitude": 43.4623,
+    "longitude": -3.8100,
+    "alertAt": "2026-03-21T18:45:00Z"
+  }
+]
+
+### 3. Alarma no válida (sin sensorId ni latitud) -> 400 con todos los errores
+POST http://localhost:8082/api/sensor-alerts
+Content-Type: application/json
+
+[
+  {
+    "alertId": "MANUAL-BAD-1",
+    "sensorKind": "HEAT",
+    "incidentType": "STRUCTURE_FIRE",
+    "longitude": -3.8100,
+    "alertAt": "2026-03-21T18:45:00Z"
+  }
+]
+
+### 4. Alarmas contadas por el detector (aceptadas y descartadas por estar fuera de Cantabria)
+GET http://localhost:8082/actuator/metrics/sensors.detector.alerts

@@ -54,7 +54,7 @@ class IncidentEventContractTest {
     void schemaVersionAndSourcesMatchTheCore() {
         assertThat(IncidentEvent.CURRENT_SCHEMA_VERSION).isEqualTo(1);
         assertThat(Arrays.stream(IncidentSource.values()).map(Enum::name))
-                .containsExactly("MANUAL", "FIRMS", "SIMULATOR");
+                .containsExactly("MANUAL", "FIRMS", "SENSOR");
     }
 
     @SuppressWarnings("unchecked")

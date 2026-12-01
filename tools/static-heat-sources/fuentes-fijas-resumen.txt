@@ -1,0 +1,4 @@
+﻿VIIRS_NOAA20_SP: 965 focos (type 0 = 888, type 2 = 76, type 3 = 1); consultas con error: 0
+VIIRS_NOAA21_SP: 968 focos (type 0 = 890, type 2 = 77, type 3 = 1); consultas con error: 0
+VIIRS_SNPP_SP: 1034 focos (type 0 = 959, type 2 = 73, type 3 = 2); consultas con error: 0
+Focos type=2: 226; grupos: 2

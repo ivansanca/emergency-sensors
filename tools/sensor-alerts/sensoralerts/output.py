@@ -42,11 +42,24 @@ def csv_text(rows) -> str:
     return buffer.getvalue()
 
 
+def _newline_of(path) -> str:
+    """Line ending the file already uses: with core.autocrlf a Windows
+    checkout has CRLF, and rewriting it with LF would show it as modified."""
+    try:
+        with open(path, "rb") as f:
+            return "\r\n" if b"\r\n" in f.read(4096) else "\n"
+    except FileNotFoundError:
+        return "\n"
+
+
 def write(path, rows) -> str:
+    """Writes the CSV and returns the SHA-256 of its text with LF endings,
+    which does not depend on the line endings of the checkout."""
     text = csv_text(rows)
     path.parent.mkdir(parents=True, exist_ok=True)
+    newline = _newline_of(path)
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
+        f.write(text.replace("\n", newline))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -180,8 +193,9 @@ def summary(title: str, alarms, municipalities, demo: bool) -> str:
 
 
 def replace_section(path, begin: str, end: str, content: str) -> None:
-    text = path.read_text(encoding="utf-8")
+    newline = _newline_of(path)
+    text = path.read_text(encoding="utf-8")  # universal newlines: "\n" inside
     start = text.index(begin) + len(begin)
     stop = text.index(end)
     path.write_text(text[:start] + "\n" + content.rstrip() + "\n" + text[stop:],
-                    encoding="utf-8", newline="\n")
+                    encoding="utf-8", newline=newline)

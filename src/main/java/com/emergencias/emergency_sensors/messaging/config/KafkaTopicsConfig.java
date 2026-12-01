@@ -36,4 +36,27 @@ public class KafkaTopicsConfig {
                 .replicas(1)
                 .build();
     }
+
+    /**
+     * Same reasoning as the hotspots: the partitions bound the number of
+     * alarm detectors. The key is the sensor id, so the alarms of one sensor
+     * stay in order whatever the number of partitions.
+     */
+    @Bean
+    public NewTopic sensorAlertsTopic(
+            @Value("${sensors.kafka.alert-partitions}") int partitions) {
+
+        return TopicBuilder.name(KafkaTopics.SENSOR_ALERTS)
+                .partitions(partitions)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic sensorAlertsDeadLetterTopic() {
+        return TopicBuilder.name(KafkaTopics.SENSOR_ALERTS_DLT)
+                .partitions(1)
+                .replicas(1)
+                .build();
+    }
 }
